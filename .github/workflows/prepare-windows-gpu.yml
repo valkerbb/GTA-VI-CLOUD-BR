@@ -1,0 +1,21 @@
+name: Prepare Windows GPU host
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    # This requires a Windows machine you control with a GitHub self-hosted runner
+    # registered using all three labels: self-hosted, windows, x64, gpu.
+    runs-on: [self-hosted, windows, x64, gpu]
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check GPU and install Sunshine
+        shell: pwsh
+        run: ./scripts/prepare-windows-gpu.ps1
