@@ -26,21 +26,28 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 300
     steps:
+      - name: Baixar codigo do repositorio
+        uses: actions/checkout@v4
+
       - name: Restaurar dados da ultima execucao concluida
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE\\GTA-CLOUD-DADOS" | Out-Null
-          $previousRun = gh run list --workflow iniciar-maquina.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId'
-          if ($previousRun) {
+          $dataPath = Join-Path $env:GITHUB_WORKSPACE "GTA-CLOUD-DADOS"
+          New-Item -ItemType Directory -Force -Path $dataPath | Out-Null
+          $previousRun = gh run list --repo "$env:GITHUB_REPOSITORY" --workflow iniciar-maquina.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId'
+          if ($LASTEXITCODE -ne 0) {
+            throw "Nao foi possivel consultar as execucoes anteriores do GitHub Actions."
+          }
+          if (-not [string]::IsNullOrWhiteSpace($previousRun)) {
             Write-Host "Restaurando dados da execucao $previousRun"
-            gh run download $previousRun --name gta-cloud-dados --dir "$env:GITHUB_WORKSPACE\\GTA-CLOUD-DADOS"
+            gh run download $previousRun --repo "$env:GITHUB_REPOSITORY" --name gta-cloud-dados --dir $dataPath
             if ($LASTEXITCODE -ne 0) {
-              Write-Host "A execucao anterior nao tinha artefato; iniciando com pasta vazia."
+              Write-Host "Nao havia artefato disponivel nessa execucao; a pasta sera iniciada vazia."
             }
           } else {
-            Write-Host "Nenhuma execucao anterior encontrada; iniciando com pasta vazia."
+            Write-Host "Nenhuma execucao anterior bem-sucedida encontrada."
           }
 
       - name: Preparar pasta persistente
