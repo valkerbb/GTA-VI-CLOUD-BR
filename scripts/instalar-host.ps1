@@ -1,8 +1,16 @@
 # GTA VI CLOUD BR - instalador unico do host Windows
 # Execute no Windows 10/11 x64 em PowerShell como Administrador.
+# Este script configura um Windows EXISTENTE; nao provisiona VM nem fornece GPU.
 $ErrorActionPreference = "Stop"
+$LogDir = Join-Path $env:ProgramData "GTA-VI-CLOUD-BR"
+$LogFile = Join-Path $LogDir "instalacao.log"
+New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
+Start-Transcript -Path $LogFile -Append | Out-Null
 
-function Write-Step($Message) { Write-Host ""; Write-Host "==> $Message" -ForegroundColor Cyan }
+function Write-Step([string]$Message) {
+  Write-Host ""
+  Write-Host "==> $Message" -ForegroundColor Cyan
+}
 function Test-Admin {
   $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
   $principal = [Security.Principal.WindowsPrincipal]::new($identity)
@@ -12,70 +20,83 @@ function Install-WingetPackage([string]$Id, [string]$Name) {
   Write-Step "Instalando/verificando $Name"
   & winget install --id $Id --exact --silent --accept-package-agreements --accept-source-agreements
   if ($LASTEXITCODE -ne 0) {
-    Write-Warning "O winget retornou codigo $LASTEXITCODE para $Name. Verifique a instalacao manualmente."
+    Write-Warning "winget retornou codigo $LASTEXITCODE para $Name. Confira a instalacao manualmente."
     return $false
   }
   return $true
 }
 
-Clear-Host
-Write-Host "GTA VI CLOUD BR - PREPARACAO AUTOMATICA DO HOST" -ForegroundColor Green
-Write-Host "Este script configura um Windows existente; ele nao cria uma maquina virtual nem fornece GPU."
+try {
+  Clear-Host
+  Write-Host "GTA VI CLOUD BR - PREPARACAO AUTOMATICA DO HOST" -ForegroundColor Green
+  Write-Host "Configura um Windows existente. Nao cria VM, nao aluga GPU e nao instala o jogo."
 
-if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
-  throw "Execute este arquivo em Windows 10 ou 11, nao no Android/Termux."
-}
-if (-not (Test-Admin)) {
-  throw "Abra o PowerShell com Executar como administrador e rode o script novamente."
-}
-$os = Get-CimInstance Win32_OperatingSystem
-if ($os.OSArchitecture -notmatch "64") {
-  throw "Este instalador requer Windows de 64 bits."
-}
+  if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
+    throw "Execute em Windows 10/11, nao no Android/Termux."
+  }
+  if (-not (Test-Admin)) {
+    throw "Abra o PowerShell como Administrador e execute novamente."
+  }
+  $os = Get-CimInstance Win32_OperatingSystem
+  if ($os.OSArchitecture -notmatch "64") {
+    throw "Este instalador requer Windows de 64 bits."
+  }
+  Write-Host "Sistema: $($os.Caption) | versao $($os.Version) | $($os.OSArchitecture)"
 
-Write-Step "Detectando adaptadores de video"
-$gpus = @(Get-CimInstance Win32_VideoController | Where-Object { $_.Name })
-if ($gpus.Count -eq 0) {
-  throw "O Windows nao detectou nenhuma GPU. Instale o driver correto e tente novamente."
-}
-$gpus | Select-Object Name, DriverVersion, VideoModeDescription | Format-Table -AutoSize
-$basic = @($gpus | Where-Object { $_.Name -match "Microsoft Basic Display|Basic Display Adapter" })
-if ($basic.Count -gt 0) {
-  Write-Warning "Foi detectado um driver basico. Instale o driver oficial da GPU antes de testar o streaming."
-}
+  Write-Step "Detectando adaptadores graficos"
+  $gpus = @(Get-CimInstance Win32_VideoController | Where-Object { $_.Name })
+  if ($gpus.Count -eq 0) {
+    throw "Nenhum adaptador grafico foi listado pelo Windows."
+  }
+  $gpus | Select-Object Name, Status, DriverVersion, VideoModeDescription,
+    @{Name="VRAM_Reportada_GB";Expression={ if ($_.AdapterRAM) { [math]::Round($_.AdapterRAM / 1GB, 2) } else { "Nao informada" } }},
+    PNPDeviceID | Format-List
 
-Write-Step "Verificando o Windows Package Manager"
-if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) {
-  throw "winget nao foi encontrado. Atualize o App Installer pela Microsoft Store e execute este mesmo script novamente."
-}
+  $basic = @($gpus | Where-Object { $_.Name -match "Microsoft Basic Display|Basic Display Adapter" })
+  $virtual = @($gpus | Where-Object { $_.Name -match "Virtual|Remote|Indirect|Basic Render|DisplayLink" })
+  if ($basic.Count -gt 0) {
+    Write-Warning "Ha adaptador com driver basico. Instale o driver oficial antes de avaliar desempenho."
+  }
+  if ($virtual.Count -gt 0) {
+    Write-Warning "Algum adaptador parece virtual/remoto. A presenca dele nao comprova GPU fisica ou aceleracao 3D."
+  }
+  Write-Host "IMPORTANTE: nome detectado e VRAM reportada nao comprovam desempenho para jogos."
+  Write-Host "Para confirmar aceleracao real, e necessario validar o driver, DirectX e encoder no host."
 
-$sunshineOk = Install-WingetPackage "LizardByte.Sunshine" "Sunshine (servidor de streaming)"
-$tailscaleOk = Install-WingetPackage "Tailscale.Tailscale" "Tailscale (rede privada para acesso remoto)"
+  Write-Step "Verificando Windows Package Manager"
+  if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) {
+    throw "winget nao encontrado. Atualize o App Installer e rode este script novamente."
+  }
 
-Write-Step "Abrindo os aplicativos instalados"
-$tailscaleExe = Join-Path $env:ProgramFiles "Tailscale\tailscale-ipn.exe"
-if (Test-Path $tailscaleExe) {
-  Start-Process -FilePath $tailscaleExe
-} else {
-  Write-Warning "Nao localizei a interface do Tailscale no caminho padrao. Abra Tailscale pelo menu Iniciar."
-}
-$sunshineExe = Join-Path $env:ProgramFiles "Sunshine\sunshine.exe"
-if (Test-Path $sunshineExe) {
-  Start-Process -FilePath $sunshineExe
-} else {
-  Write-Host "Se Sunshine nao abrir automaticamente, procure Sunshine no menu Iniciar."
-}
+  $sunshineOk = Install-WingetPackage "LizardByte.Sunshine" "Sunshine (streaming)"
+  $tailscaleOk = Install-WingetPackage "Tailscale.Tailscale" "Tailscale (rede privada)"
 
-Write-Host ""
-Write-Host "ETAPA AUTOMATICA CONCLUIDA" -ForegroundColor Green
-Write-Host "GPU(s) detectada(s): $($gpus.Name -join ', ')"
-Write-Host "Sunshine instalado: $sunshineOk"
-Write-Host "Tailscale instalado: $tailscaleOk"
-Write-Host ""
-Write-Host "FALTAM DUAS AUTORIZACOES INTERATIVAS:"
-Write-Host "1. Entre na sua conta no Tailscale neste Windows e no Android."
-Write-Host "2. Abra https://localhost:47990 no proprio Windows, crie a senha do Sunshine e conclua a configuracao."
-Write-Host "Depois, no Moonlight do Android, localize o host pela rede Tailscale e faca o pareamento."
-Write-Host ""
-Write-Host "Nao publique portas do Sunshine/RDP na internet. Nunca coloque senhas ou chaves no GitHub."
-Write-Host "O script nao instala drivers proprietarios, nao cria uma VM cloud e nao instala o GTA VI."
+  Write-Step "Abrindo aplicativos"
+  $tailscaleExe = Join-Path $env:ProgramFiles "Tailscale\tailscale-ipn.exe"
+  if (Test-Path $tailscaleExe) { Start-Process -FilePath $tailscaleExe }
+  else { Write-Warning "Abra Tailscale pelo menu Iniciar e entre na sua conta." }
+
+  $sunshineCandidates = @(
+    (Join-Path $env:ProgramFiles "Sunshine\sunshine.exe"),
+    (Join-Path $env:ProgramFiles "LizardByte\Sunshine\sunshine.exe")
+  )
+  $sunshineExe = $sunshineCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+  if ($sunshineExe) { Start-Process -FilePath $sunshineExe }
+  else { Write-Warning "Sunshine nao foi localizado. Confira o resultado do winget e abra pelo menu Iniciar." }
+
+  Write-Host ""
+  Write-Host "INSTALACAO FINALIZADA" -ForegroundColor Green
+  Write-Host "GPU(s) listada(s): $($gpus.Name -join ', ')"
+  Write-Host "Sunshine instalado pelo winget: $sunshineOk"
+  Write-Host "Tailscale instalado pelo winget: $tailscaleOk"
+  Write-Host "Log completo: $LogFile"
+  Write-Host ""
+  Write-Host "AUTORIZACOES NECESSARIAS:"
+  Write-Host "1. Entre na mesma conta Tailscale no host Windows e no Android."
+  Write-Host "2. Abra https://localhost:47990 no Windows e conclua a configuracao do Sunshine."
+  Write-Host "3. No Moonlight do Android, conecte ao host pela rede Tailscale e faca o pareamento."
+  Write-Host "Nao exponha portas do Sunshine/RDP publicamente. Nao coloque senhas ou chaves no GitHub."
+}
+finally {
+  Stop-Transcript | Out-Null
+}
