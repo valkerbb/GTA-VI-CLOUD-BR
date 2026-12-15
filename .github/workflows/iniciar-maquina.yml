@@ -29,26 +29,43 @@ jobs:
       - name: Baixar codigo do repositorio
         uses: actions/checkout@v4
 
-      - name: Restaurar dados da ultima execucao concluida
+      - name: Restaurar dados se ja existirem
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $dataPath = Join-Path $env:GITHUB_WORKSPACE "GTA-CLOUD-DADOS"
           New-Item -ItemType Directory -Force -Path $dataPath | Out-Null
-          $previousRun = gh run list --repo "$env:GITHUB_REPOSITORY" --workflow iniciar-maquina.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId'
+
+          $previousRun = gh run list --repo "$env:GITHUB_REPOSITORY" --workflow iniciar-maquina.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty'
           if ($LASTEXITCODE -ne 0) {
-            throw "Nao foi possivel consultar as execucoes anteriores do GitHub Actions."
+            throw "Falha ao consultar o historico do GitHub Actions."
           }
-          if (-not [string]::IsNullOrWhiteSpace($previousRun)) {
-            Write-Host "Restaurando dados da execucao $previousRun"
-            gh run download $previousRun --repo "$env:GITHUB_REPOSITORY" --name gta-cloud-dados --dir $dataPath
-            if ($LASTEXITCODE -ne 0) {
-              Write-Host "Nao havia artefato disponivel nessa execucao; a pasta sera iniciada vazia."
-            }
-          } else {
-            Write-Host "Nenhuma execucao anterior bem-sucedida encontrada."
+
+          if ([string]::IsNullOrWhiteSpace($previousRun)) {
+            Write-Host "AINDA NAO HA DADOS SALVOS. Esta e a primeira execucao; a pasta sera criada vazia."
+            exit 0
           }
+
+          Write-Host "Verificando se a execucao anterior $previousRun possui dados salvos."
+          $artifactJson = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$previousRun/artifacts"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Falha ao verificar os artefatos da execucao anterior."
+          }
+          $artifactList = $artifactJson | ConvertFrom-Json
+          $savedArtifact = @($artifactList.artifacts | Where-Object { $_.name -eq "gta-cloud-dados" -and -not $_.expired }) | Select-Object -First 1
+
+          if (-not $savedArtifact) {
+            Write-Host "A EXECUCAO ANTERIOR NAO TEM DADOS SALVOS. Continuando com a pasta vazia."
+            exit 0
+          }
+
+          Write-Host "Dados encontrados. Restaurando artefato gta-cloud-dados."
+          gh run download $previousRun --repo "$env:GITHUB_REPOSITORY" --name gta-cloud-dados --dir $dataPath
+          if ($LASTEXITCODE -ne 0) {
+            throw "O artefato foi encontrado, mas ocorreu um erro ao baixa-lo."
+          }
+          Write-Host "Restauracao concluida."
 
       - name: Preparar pasta persistente
         shell: pwsh
