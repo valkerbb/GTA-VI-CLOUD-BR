@@ -26,12 +26,22 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 300
     steps:
-      - name: Baixar dados salvos da execucao anterior
-        uses: actions/download-artifact@v4
-        with:
-          name: gta-cloud-dados
-          path: GTA-CLOUD-DADOS
-          if-no-artifact-found: warn
+      - name: Restaurar dados da ultima execucao concluida
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE\\GTA-CLOUD-DADOS" | Out-Null
+          $previousRun = gh run list --workflow iniciar-maquina.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId'
+          if ($previousRun) {
+            Write-Host "Restaurando dados da execucao $previousRun"
+            gh run download $previousRun --name gta-cloud-dados --dir "$env:GITHUB_WORKSPACE\\GTA-CLOUD-DADOS"
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "A execucao anterior nao tinha artefato; iniciando com pasta vazia."
+            }
+          } else {
+            Write-Host "Nenhuma execucao anterior encontrada; iniciando com pasta vazia."
+          }
 
       - name: Preparar pasta persistente
         shell: pwsh
