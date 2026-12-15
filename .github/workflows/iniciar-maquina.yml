@@ -99,6 +99,63 @@ jobs:
           }
           Write-Host "A presenca de um adaptador nao significa GPU dedicada para jogos."
 
+      - name: Configurar acesso remoto seguro por Tailscale e RDP
+        shell: pwsh
+        env:
+          TAILSCALE_AUTHKEY: ${{ secrets.TAILSCALE_AUTHKEY }}
+          RDP_PASSWORD: ${{ secrets.RDP_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:TAILSCALE_AUTHKEY)) {
+            throw "Falta cadastrar o segredo TAILSCALE_AUTHKEY nas configuracoes do repositorio."
+          }
+          if ([string]::IsNullOrWhiteSpace($env:RDP_PASSWORD) -or $env:RDP_PASSWORD.Length -lt 14) {
+            throw "Falta cadastrar RDP_PASSWORD como segredo com pelo menos 14 caracteres."
+          }
+
+          $msi = Join-Path $env:TEMP "tailscale-setup.msi"
+          Invoke-WebRequest -Uri "https://pkgs.tailscale.com/stable/tailscale-setup-latest-amd64.msi" -OutFile $msi
+          $install = Start-Process msiexec.exe -ArgumentList @("/i", $msi, "/qn", "/norestart") -Wait -PassThru
+          if ($install.ExitCode -notin @(0, 3010)) {
+            throw "A instalacao do Tailscale falhou. Codigo: $($install.ExitCode)"
+          }
+
+          $tailscale = Join-Path $env:ProgramFiles "Tailscale\tailscale.exe"
+          if (-not (Test-Path $tailscale)) {
+            throw "O executavel do Tailscale nao foi encontrado apos a instalacao."
+          }
+          Set-Service -Name Tailscale -StartupType Automatic
+          Start-Service -Name Tailscale
+          & $tailscale up "--authkey=$env:TAILSCALE_AUTHKEY" "--hostname=gta-cloud-br"
+          if ($LASTEXITCODE -ne 0) {
+            throw "O Tailscale nao conseguiu autenticar. Verifique se a chave ainda e valida."
+          }
+
+          $account = Get-LocalUser -Name "runneradmin" -ErrorAction SilentlyContinue
+          if (-not $account) {
+            $currentName = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name.Split("\\")[-1]
+            $account = Get-LocalUser -Name $currentName -ErrorAction Stop
+          }
+          $securePassword = ConvertTo-SecureString $env:RDP_PASSWORD -AsPlainText -Force
+          Set-LocalUser -Name $account.Name -Password $securePassword
+          Add-LocalGroupMember -Group "Remote Desktop Users" -Member $account.Name -ErrorAction SilentlyContinue
+
+          Set-ItemProperty -Path "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server" -Name fDenyTSConnections -Value 0
+          Set-Service -Name TermService -StartupType Manual
+          Start-Service -Name TermService
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+          Get-NetFirewallRule -DisplayGroup "Remote Desktop" | Set-NetFirewallRule -RemoteAddress "100.64.0.0/10" -Profile Any -Enabled True
+
+          $tailscaleIp = (& $tailscale ip -4 | Select-Object -First 1).Trim()
+          if ([string]::IsNullOrWhiteSpace($tailscaleIp)) {
+            throw "O Tailscale autenticou, mas nao retornou um endereco IPv4."
+          }
+          Write-Host "ACESSO REMOTO CONFIGURADO."
+          Write-Host "Endereco Tailscale: $tailscaleIp"
+          Write-Host "Porta RDP: 3389"
+          Write-Host "Usuario Windows: $($account.Name)"
+          Write-Host "A senha foi definida pelo segredo RDP_PASSWORD e nao sera exibida no log."
+          Write-Host "Conecte somente pela rede privada Tailscale; nao foi aberta a porta RDP na internet."
+
       - name: Manter sessao ativa por aproximadamente 4h55
         shell: pwsh
         run: |
@@ -122,5 +179,5 @@ jobs:
         run: |
           Write-Host "Os arquivos dentro de GTA-CLOUD-DADOS foram enviados como artefato para restauracao em uma proxima execucao."
           Write-Host "O runner Windows e temporario e sera descartado ao terminar."
-          Write-Host "Este workflow nao oferece acesso remoto/RDP/Moonlight, GPU dedicada de jogos ou armazenamento permanente montado."
+          Write-Host "O acesso RDP privado e configurado pelo Tailscale quando os segredos TAILSCALE_AUTHKEY e RDP_PASSWORD estao cadastrados."
           Write-Host "Os dados salvos precisam estar dentro de GTA-CLOUD-DADOS para serem preservados.";
