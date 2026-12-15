@@ -1,40 +1,31 @@
 # GTA VI CLOUD BR
 
-Painel e documentação para acessar um computador Windows com GPU pela rede, usando Android.
+Projeto para preparar um host Windows existente e transmitir jogos para Android usando Sunshine + Moonlight, com Tailscale para rede privada.
 
-## Estado atual
+## Um unico instalador
 
-- [x] Painel web inicial
-- [x] Guia Android com Moonlight
-- [x] Guia de preparação do Windows com Sunshine
-- [x] Publicação automática do painel pelo GitHub Pages
-- [x] Script de verificação de GPU e instalação do Sunshine
-- [x] Workflow manual para preparar um host Windows com GPU
-- [ ] Máquina Windows com GPU provisionada e runner conectado
-- [ ] Endereço do servidor configurado
-- [ ] Teste real de streaming concluído
+O arquivo principal e scripts/instalar-host.ps1. No computador Windows 10/11 x64 que sera o host:
 
-> **Limite importante:** o workflow novo não cria uma VM nem fornece GPU. Ele executa apenas em um computador Windows que já exista e tenha um GitHub Actions self-hosted runner registrado com as labels `self-hosted`, `windows`, `x64` e `gpu`. GitHub-hosted runners comuns não atendem a esse requisito de GPU dedicada e persistente. Não coloque senhas, tokens ou chaves privadas no repositório.
+1. Baixe o arquivo pelo botao Raw no GitHub.
+2. Abra PowerShell como Administrador.
+3. Execute o arquivo baixado. Se o Windows bloquear a execucao, use somente para essa janela: Set-ExecutionPolicy -Scope Process Bypass e execute o arquivo novamente.
+4. O script detecta a GPU, instala/verifica Sunshine e Tailscale e tenta abrir os aplicativos.
+5. Conclua o login do Tailscale, configure a senha administrativa do Sunshine e pareie o Moonlight no Android.
 
-## Como funciona
+O script pode ser executado novamente para verificar/reparar a instalacao.
 
-1. Um provedor de nuvem ou computador próprio executa Windows e possui GPU compatível.
-2. O host Windows registra um self-hosted runner neste repositório, com as labels exigidas pelo workflow.
-3. Em **Actions → Prepare Windows GPU host → Run workflow**, execute a preparação.
-4. O script verifica o adaptador de vídeo e instala Sunshine usando winget.
-5. Abra Sunshine localmente, defina uma senha administrativa forte e pareie o Moonlight no Android.
-6. Use uma VPN privada para acesso remoto. Não exponha a interface administrativa do Sunshine diretamente à internet.
+## Limites reais
 
-## Publicar o painel
+- Este script configura um Windows que ja existe. Ele nao cria uma VM, nao fornece GPU, nao contrata nuvem e nao consegue rodar no Android/Termux.
+- A instalacao de drivers especificos da GPU pode exigir o fabricante e modelo exatos.
+- O login do Tailscale e a criacao da senha do Sunshine precisam ser confirmados pelo usuario; o script nao deve armazenar credenciais.
+- O streaming so funciona depois que existir um host Windows ligado, com GPU/driver compativeis e rede funcional.
+- O projeto nao inclui o GTA VI. A compatibilidade depende de uma versao oficial para PC e dos requisitos publicados pela desenvolvedora.
 
-Em **Settings → Pages**, selecione **GitHub Actions** como origem. O workflow `.github/workflows/pages.yml` publica o conteúdo de `site/` quando houver atualização na branch `main`.
+## Painel
 
-## Documentação
+O painel estatico fica em site/ e e publicado pelo GitHub Pages usando .github/workflows/pages.yml. GitHub Pages nao e um servidor de jogos.
 
-- [Configurar o Android](docs/android-moonlight.md)
-- [Preparar o Windows com GPU](docs/windows-sunshine.md)
-- [Preparar um host Windows com runner](docs/windows-gpu-runner.md)
+## Android
 
-## Sobre o GTA VI
-
-O projeto não inclui o jogo, arquivos de instalação ou cópias não autorizadas. A compatibilidade depende de uma versão oficial para PC e dos requisitos publicados pela desenvolvedora. O painel pode ser usado para testar o streaming com outros jogos compatíveis enquanto isso.
+Consulte docs/android-moonlight.md para configurar o Moonlight no telefone.
