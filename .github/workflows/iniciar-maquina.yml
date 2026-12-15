@@ -1,0 +1,63 @@
+name: Iniciar maquina pelo GitHub
+
+on:
+  workflow_dispatch:
+    inputs:
+      diagnostico:
+        description: "Executar diagnostico do Windows e dos adaptadores graficos"
+        required: true
+        type: choice
+        options:
+          - "sim"
+          - "nao"
+        default: "sim"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iniciar-maquina-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  iniciar:
+    name: Iniciar runner Windows do GitHub
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Identificar maquina iniciada
+        shell: pwsh
+        run: |
+          Write-Host "RUNNER WINDOWS INICIADO PELO GITHUB"
+          Write-Host "Computador: $env:COMPUTERNAME"
+          Get-CimInstance Win32_OperatingSystem |
+            Select-Object Caption, Version, OSArchitecture |
+            Format-List
+          Get-CimInstance Win32_Processor |
+            Select-Object Name, NumberOfCores, NumberOfLogicalProcessors |
+            Format-List
+
+      - name: Verificar adaptadores graficos
+        if: ${{ inputs.diagnostico == 'sim' }}
+        shell: pwsh
+        run: |
+          Write-Host "ADAPTADORES GRAFICOS VISIVEIS NESTE RUNNER"
+          $gpus = @(Get-CimInstance Win32_VideoController | Where-Object Name)
+          if ($gpus.Count -eq 0) {
+            Write-Host "Nenhum adaptador grafico listado."
+          } else {
+            $gpus | Select-Object Name, DriverVersion, Status, VideoModeDescription,
+              @{Name="AdapterRAM_GB";Expression={
+                if ($_.AdapterRAM) { [math]::Round($_.AdapterRAM / 1GB, 2) }
+                else { "Nao informado" }
+              }} | Format-List
+          }
+          Write-Host "A presenca de um adaptador nao significa GPU dedicada ou encoder para jogos."
+
+      - name: Resumo e limite do runner
+        if: always()
+        shell: pwsh
+        run: |
+          Write-Host "Este job foi iniciado dentro do GitHub Actions."
+          Write-Host "O runner e temporario e sera descartado ao terminar o workflow."
+          Write-Host "Este workflow nao cria VM persistente, nao fornece GPU de jogos e nao transmite video para Moonlight."
