@@ -1,28 +1,21 @@
-# Preparar o servidor Windows
+# Instalacao automatica do host Windows
 
-## Requisitos
+Use o unico instalador: scripts/instalar-host.ps1.
 
-- Windows 10 ou 11 compatível com a versão atual do Sunshine.
-- GPU e driver atualizados, com suporte de codificação de vídeo adequado.
-- Conexão de rede estável, preferencialmente cabeada no servidor.
-- Conta e licença válidas para os jogos instalados.
+Requisitos: Windows 10/11 x64, permissao de Administrador, conexao com a internet, GPU com driver funcional e Windows Package Manager (winget).
 
-## Instalação
+O script:
+- verifica o sistema e detecta os adaptadores de video;
+- instala/verifica Sunshine;
+- instala/verifica Tailscale;
+- tenta abrir os dois aplicativos;
+- informa as etapas interativas que faltam.
 
-1. Baixe o Sunshine somente pela página oficial de lançamentos: https://github.com/LizardByte/Sunshine/releases
-2. Confira as instruções e os requisitos da versão escolhida.
-3. Instale e inicie o Sunshine no Windows.
-4. Abra a interface de configuração local conforme a documentação oficial.
-5. Defina uma senha administrativa forte e exclusiva.
-6. Instale o Moonlight no Android e faça o pareamento seguindo [o guia Android](android-moonlight.md).
+Depois de executar:
+1. Entre na sua conta Tailscale no host e no Android.
+2. No host, abra https://localhost:47990 e configure a senha do Sunshine.
+3. No Moonlight do Android, encontre o host pela rede Tailscale e conclua o pareamento.
 
-## Segurança
+O login e a senha sao intencionalmente manuais. Nao compartilhe credenciais, nao as grave no GitHub e nao exponha portas administrativas diretamente na internet.
 
-- Não publique a interface administrativa do Sunshine na internet.
-- Não coloque senhas, tokens ou chaves no GitHub.
-- Para acesso remoto, use uma VPN privada confiável e mantenha Windows, Sunshine e drivers atualizados.
-- Use apenas jogos e instaladores obtidos legalmente.
-
-## Limite deste projeto
-
-O GitHub Pages não fornece Windows, GPU, armazenamento persistente de jogos ou sessão de streaming. É necessário contratar ou possuir o servidor separadamente. O desempenho depende da GPU, da região do servidor, da latência e da largura de banda.
+Importante: o script nao provisiona uma VM nem uma GPU cloud. E necessario que o host Windows exista e permaneça ligado. Drivers de GPU podem precisar de instalacao separada pelo fabricante.
