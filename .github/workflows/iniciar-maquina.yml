@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: iniciar-maquina-${{ github.ref }}
@@ -21,21 +22,31 @@ concurrency:
 
 jobs:
   iniciar:
-    name: Iniciar runner Windows do GitHub
+    name: Sessao Windows temporaria de ate 5 horas
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 300
     steps:
-      - name: Identificar maquina iniciada
+      - name: Baixar dados salvos da execucao anterior
+        uses: actions/download-artifact@v4
+        with:
+          name: gta-cloud-dados
+          path: GTA-CLOUD-DADOS
+          if-no-artifact-found: warn
+
+      - name: Preparar pasta persistente
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE\GTA-CLOUD-DADOS" | Out-Null
+          "Sessao iniciada: $(Get-Date -Format o)" | Set-Content "$env:GITHUB_WORKSPACE\GTA-CLOUD-DADOS\ultima-sessao.txt" -Encoding utf8
+          Write-Host "Pasta de dados restaurada/criada em: $env:GITHUB_WORKSPACE\GTA-CLOUD-DADOS"
+
+      - name: Identificar Windows
         shell: pwsh
         run: |
           Write-Host "RUNNER WINDOWS INICIADO PELO GITHUB"
           Write-Host "Computador: $env:COMPUTERNAME"
-          Get-CimInstance Win32_OperatingSystem |
-            Select-Object Caption, Version, OSArchitecture |
-            Format-List
-          Get-CimInstance Win32_Processor |
-            Select-Object Name, NumberOfCores, NumberOfLogicalProcessors |
-            Format-List
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, OSArchitecture | Format-List
+          Get-CimInstance Win32_Processor | Select-Object Name, NumberOfCores, NumberOfLogicalProcessors | Format-List
 
       - name: Verificar adaptadores graficos
         if: ${{ inputs.diagnostico == 'sim' }}
@@ -52,12 +63,30 @@ jobs:
                 else { "Nao informado" }
               }} | Format-List
           }
-          Write-Host "A presenca de um adaptador nao significa GPU dedicada ou encoder para jogos."
+          Write-Host "A presenca de um adaptador nao significa GPU dedicada para jogos."
 
-      - name: Resumo e limite do runner
+      - name: Manter sessao ativa por aproximadamente 4h55
+        shell: pwsh
+        run: |
+          Write-Host "A sessao permanecera executando durante aproximadamente 4 horas e 55 minutos."
+          Write-Host "O limite total do job e 5 horas; a sessao termina automaticamente depois disso."
+          Start-Sleep -Seconds 17700
+
+      - name: Salvar dados para a proxima execucao
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gta-cloud-dados
+          path: GTA-CLOUD-DADOS/
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 6
+
+      - name: Explicar limites da sessao
         if: always()
         shell: pwsh
         run: |
-          Write-Host "Este job foi iniciado dentro do GitHub Actions."
-          Write-Host "O runner e temporario e sera descartado ao terminar o workflow."
-          Write-Host "Este workflow nao cria VM persistente, nao fornece GPU de jogos e nao transmite video para Moonlight."
+          Write-Host "Os arquivos dentro de GTA-CLOUD-DADOS foram enviados como artefato para restauracao em uma proxima execucao."
+          Write-Host "O runner Windows e temporario e sera descartado ao terminar."
+          Write-Host "Este workflow nao oferece acesso remoto/RDP/Moonlight, GPU dedicada de jogos ou armazenamento permanente montado."
+          Write-Host "Os dados salvos precisam estar dentro de GTA-CLOUD-DADOS para serem preservados.";
