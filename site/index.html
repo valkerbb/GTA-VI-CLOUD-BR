@@ -15,17 +15,20 @@ h2{margin-top:0}a{color:#8fc4ff}code{background:#0b1325;padding:3px 6px;border-r
 .small{color:#aab9d4;font-size:.92rem}
 </style></head>
 <body><main>
-<header><h1>CLOUD GAMING BR</h1><p class="sub">Seu Windows, seus jogos, streaming para Android.</p></header>
+<header><h1>CLOUD GAMING BR</h1><p class="sub">Windows temporário com streaming remoto para Android.</p></header>
 <section class="panel">
-<h2>Como iniciar</h2>
+<h2>Ativar a conexão (necessário uma vez)</h2>
 <ol class="steps">
-<li>Tenha um computador Windows 10 ou 11 de 64 bits, com GPU e acesso autorizado.</li>
-<li>Cadastre esse Windows como runner auto-hospedado deste repositório, com os rótulos <code>self-hosted</code>, <code>windows</code> e <code>x64</code>. Mantenha o runner ativo na sessão interativa.</li>
-<li>Toque no botão abaixo e, no GitHub Actions, escolha <strong>Run workflow</strong>. O mesmo workflow publica o painel e executa a instalação no Windows.</li>
-<li>Depois da instalação, entre no Tailscale e configure o Sunshine.</li>
-<li>Instale Moonlight no Android, conecte-o à mesma rede Tailscale e pareie com o host.</li>
+<li>Crie uma conta gratuita no Tailscale e instale o app Tailscale no Android. Entre na mesma conta que será usada para autorizar o host.</li>
+<li>No painel do Tailscale, gere uma <strong>auth key</strong> temporária/efêmera para um dispositivo. Não publique essa chave nem a envie em mensagens.</li>
+<li>No GitHub, abra <strong>Settings → Secrets and variables → Actions → New repository secret</strong>. Nome: <code>TS_AUTHKEY</code>. Valor: cole a chave gerada no Tailscale.</li>
+<li>Abra GitHub Actions, selecione <strong>CLOUD GAMING BR</strong> e toque em <strong>Run workflow</strong>.</li>
+<li>Quando o job começar, abra o resumo da execução e copie o IP Tailscale mostrado na seção “CLOUD GAMING BR — conexão”.</li>
+<li>No Android, ative o Tailscale na mesma conta. Abra o Sunshine pelo endereço HTTPS exibido no resumo, crie usuário e senha e depois adicione o IP do Windows no Moonlight.</li>
+<li>Ao aparecer o código de pareamento no Moonlight, confirme-o no painel Sunshine.</li>
 </ol>
-<a class="btn" href="https://github.com/valkerbb/GTA-VI-CLOUD-BR/actions/workflows/cloud-gaming.yml">CLOUD GAMING BR — GitHub Actions</a>
+<a class="btn" href="https://github.com/valkerbb/GTA-VI-CLOUD-BR/actions/workflows/cloud-gaming.yml">INICIAR WINDOWS</a>
+<a class="btn" href="https://tailscale.com/download/android">Tailscale Android</a>
 <a class="btn" href="https://github.com/moonlight-stream/moonlight-android">Moonlight Android</a>
 </section>
 <section class="panel">
@@ -35,14 +38,13 @@ h2{margin-top:0}a{color:#8fc4ff}code{background:#0b1325;padding:3px 6px;border-r
 <p class="small">Instalação via WinGet com identificadores exatos. Downloads oficiais: <a href="https://supertuxkart.net/Download">SuperTuxKart</a> · <a href="https://www.supertux.org/download">SuperTux</a>.</p>
 </section>
 <section class="panel warning">
-<h2>Requisito de hardware</h2>
-<p>O GitHub Actions não fornece uma máquina gamer permanente nem GPU dedicada. A instalação ocorre em um computador Windows seu, ligado e conectado como runner auto-hospedado. Sem esse computador, não existe host onde instalar ou executar os jogos. O desempenho depende da GPU, do Windows e da conexão.</p>
+<h2>Limitações importantes</h2>
+<p>O runner Windows hospedado pelo GitHub é temporário, tem limite de duração e não garante GPU dedicada. O workflow mantém a sessão por até 300 minutos. Isso não equivale a um PC gamer permanente; a disponibilidade de desktop gráfico e o desempenho do Sunshine/Moonlight dependem do runner fornecido pelo GitHub.</p>
 </section>
 <section class="panel">
-<h2>Conexão</h2>
-<p>Sunshine: <code>https://localhost:47990</code></p>
-<p>Moonlight: adicione o IP Tailscale do Windows e faça o pareamento com o código exibido pelo Sunshine.</p>
-<p><a href="https://docs.lizardbyte.dev/projects/sunshine/">Documentação oficial do Sunshine</a> · <a href="https://tailscale.com/kb/">Documentação do Tailscale</a></p>
+<h2>Ajuda</h2>
+<p>O IP de conexão e o endereço do painel Sunshine aparecem no resumo da execução do workflow. <code>localhost</code> não é o endereço para usar no celular.</p>
+<p><a href="https://docs.lizardbyte.dev/projects/sunshine/">Documentação do Sunshine</a> · <a href="https://tailscale.com/kb/">Documentação do Tailscale</a></p>
 </section>
-<footer class="small">CLOUD GAMING BR · Software gratuito e fontes oficiais.</footer>
+<footer class="small">CLOUD GAMING BR · Use somente com sua própria conta e dispositivos autorizados.</footer>
 </main></body></html>
