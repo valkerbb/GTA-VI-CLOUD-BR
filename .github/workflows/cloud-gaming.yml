@@ -56,6 +56,45 @@ jobs:
         with:
           authkey: ${{ secrets.TS_AUTHKEY }}
           hostname: cloudgaming-br-${{ github.run_id }}
+      - name: Corrigir origem CSRF do Sunshine para o Tailscale
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ip = (& tailscale.exe ip -4 | Select-Object -First 1).Trim()
+          if (-not $ip) { throw "Não foi possível obter o IP Tailscale para configurar o Sunshine." }
+          $configDir = Join-Path $env:ProgramFiles "Sunshine\\config"
+          $configFile = Join-Path $configDir "sunshine.conf"
+          if (-not (Test-Path $configFile)) {
+            New-Item -ItemType Directory -Force -Path $configDir | Out-Null
+            New-Item -ItemType File -Force -Path $configFile | Out-Null
+          }
+          $origin = "https://$($ip):47990"
+          $lines = @(Get-Content -LiteralPath $configFile -ErrorAction SilentlyContinue)
+          $existing = @($lines | Where-Object { $_ -match '^\\s*csrf_allowed_origins\\s*=' })
+          $lines = @($lines | Where-Object { $_ -notmatch '^\\s*csrf_allowed_origins\\s*=' })
+          $origins = @()
+          foreach ($line in $existing) {
+            $value = ($line -split '=', 2)[1]
+            if ($value) { $origins += ($value -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+          }
+          $origins += $origin
+          $origins = @($origins | Select-Object -Unique)
+          $lines += "csrf_allowed_origins = $($origins -join ',')"
+          Set-Content -LiteralPath $configFile -Value $lines -Encoding utf8
+          Write-Host "Origem CSRF autorizada: $origin"
+          $sunshineService = Get-Service | Where-Object { $_.Name -match 'Sunshine' -or $_.DisplayName -match 'Sunshine' } | Select-Object -First 1
+          if ($sunshineService) {
+            Restart-Service -Name $sunshineService.Name -Force
+          } else {
+            $sunshineExe = @("$env:ProgramFiles\\Sunshine\\sunshine.exe", "$env:ProgramFiles\\LizardByte\\Sunshine\\sunshine.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+            if ($sunshineExe) {
+              Get-Process sunshine -ErrorAction SilentlyContinue | Stop-Process -Force
+              Start-Process -FilePath $sunshineExe
+            } else {
+              throw "Configuração gravada, mas o executável do Sunshine não foi encontrado para reiniciar."
+            }
+          }
+          Write-Host "Configuração CSRF aplicada e Sunshine reiniciado."
       - name: Publicar endereço de acesso remoto
         shell: pwsh
         run: |
