@@ -45,14 +45,14 @@ jobs:
       - name: Restaurar dados da sessão anterior
         uses: actions/cache/restore@v4
         with:
-          path: ${{ runner.temp }}\\cloudgaming-persist
+          path: ${{ runner.temp }}\cloudgaming-persist
           key: cloudgaming-persist-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             cloudgaming-persist-${{ runner.os }}-
 
       - name: Instalar, verificar e restaurar jogos
         shell: pwsh
-        run: ./scripts/setup-host.ps1 -PersistRoot "$env:RUNNER_TEMP\\cloudgaming-persist"
+        run: ./scripts/setup-host.ps1 -PersistRoot "$env:RUNNER_TEMP\cloudgaming-persist"
 
       - name: Manter Windows e serviços ativos por 10 horas
         if: success()
@@ -77,8 +77,8 @@ jobs:
           }
 
           $sunshine = @(
-            "$env:ProgramFiles\\Sunshine\\sunshine.exe",
-            "$env:ProgramFiles\\LizardByte\\Sunshine\\sunshine.exe"
+            "$env:ProgramFiles\Sunshine\sunshine.exe",
+            "$env:ProgramFiles\LizardByte\Sunshine\sunshine.exe"
           ) | Where-Object { Test-Path $_ } | Select-Object -First 1
           if ($sunshine -and -not (Get-Process sunshine -ErrorAction SilentlyContinue)) {
             Start-Process -FilePath $sunshine
@@ -100,13 +100,13 @@ jobs:
       - name: Salvar jogos, configurações permitidas e logs
         if: always()
         shell: pwsh
-        run: ./scripts/save-state.ps1 -PersistRoot "$env:RUNNER_TEMP\\cloudgaming-persist"
+        run: ./scripts/save-state.ps1 -PersistRoot "$env:RUNNER_TEMP\cloudgaming-persist"
 
       - name: Gravar cópia persistente no cache
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: ${{ runner.temp }}\\cloudgaming-persist
+          path: ${{ runner.temp }}\cloudgaming-persist
           key: cloudgaming-persist-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Gerar backup baixável da sessão
@@ -114,7 +114,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: cloudgaming-save-${{ github.run_id }}
-          path: ${{ runner.temp }}\\cloudgaming-persist
+          path: ${{ runner.temp }}\cloudgaming-persist
           if-no-files-found: warn
           retention-days: 30
 
