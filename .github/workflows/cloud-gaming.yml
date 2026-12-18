@@ -36,86 +36,78 @@ jobs:
 
   instalar-no-windows:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
-    # Usa um Windows fornecido pelo GitHub; não depende de runner próprio offline.
     runs-on: windows-latest
     timeout-minutes: 350
     steps:
       - name: Baixar projeto
         uses: actions/checkout@v4
-
       - name: Restaurar dados da sessão anterior
         uses: actions/cache/restore@v4
         with:
-          path: ${{ runner.temp }}\\cloudgaming-persist
+          path: ${{ runner.temp }}\cloudgaming-persist
           key: cloudgaming-persist-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             cloudgaming-persist-${{ runner.os }}-
-
       - name: Instalar, verificar e restaurar jogos
         shell: pwsh
-        run: ./scripts/setup-host.ps1 -PersistRoot "$env:RUNNER_TEMP\\cloudgaming-persist"
-
+        run: ./scripts/setup-host.ps1 -PersistRoot "$env:RUNNER_TEMP\cloudgaming-persist"
+      - name: Conectar Windows à rede privada Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          authkey: ${{ secrets.TS_AUTHKEY }}
+          hostname: cloudgaming-br-${{ github.run_id }}
+      - name: Publicar endereço de acesso remoto
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ip = (& tailscale.exe ip -4 | Select-Object -First 1).Trim()
+          if (-not $ip) { throw "Tailscale não forneceu IP. Confira o secret TS_AUTHKEY." }
+          @"
+          ## CLOUD GAMING BR — conexão
+          - IP Tailscale do Windows: **$ip**
+          - Painel Sunshine: **https://$($ip):47990**
+          - No Android, conecte o Tailscale à mesma tailnet e adicione o IP no Moonlight.
+          - Na primeira abertura do Sunshine, crie usuário e senha no painel web.
+          "@ | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          Write-Host "IP Tailscale do host: $ip"
+      - name: Abrir portas do Sunshine no Firewall do Windows
+        shell: pwsh
+        run: |
+          New-NetFirewallRule -DisplayName "CloudGamingBR Sunshine TCP" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 47984,47989,47990,48010 -Profile Any -ErrorAction SilentlyContinue | Out-Null
+          New-NetFirewallRule -DisplayName "CloudGamingBR Sunshine UDP" -Direction Inbound -Action Allow -Protocol UDP -LocalPort 47998-48000,48002,48010 -Profile Any -ErrorAction SilentlyContinue | Out-Null
       - name: Manter Windows e serviços ativos durante a sessão
         if: success()
         shell: pwsh
         run: |
           $ErrorActionPreference = "Continue"
-          Write-Host "Sessão temporária Windows iniciada."
-          $services = Get-Service | Where-Object {
-            $_.Name -match 'Sunshine|Tailscale' -or $_.DisplayName -match 'Sunshine|Tailscale'
-          }
-          foreach ($service in $services) {
-            try {
-              if ($service.Status -ne 'Running') { Start-Service -Name $service.Name -ErrorAction Stop }
-            } catch { Write-Warning "Falha ao iniciar $($service.Name): $_" }
-          }
-          $sunshine = @(
-            "$env:ProgramFiles\\Sunshine\\sunshine.exe",
-            "$env:ProgramFiles\\LizardByte\\Sunshine\\sunshine.exe"
-          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
-          if ($sunshine -and -not (Get-Process sunshine -ErrorAction SilentlyContinue)) {
-            Start-Process -FilePath $sunshine
-          }
-          # Runner hospedado do GitHub tem limite de duração; não promete 10 horas.
-          for ($minute = 1; $minute -le 300; $minute++) {
-            Start-Sleep -Seconds 60
-            if (($minute % 15) -eq 0) {
-              Write-Host "Sessão: $minute/300 minutos."
-              Get-Service | Where-Object {
-                $_.Name -match 'Sunshine|Tailscale' -or $_.DisplayName -match 'Sunshine|Tailscale'
-              } | Select-Object Name, Status | Format-Table -AutoSize
-            }
-          }
-
+          $services = Get-Service | Where-Object { $_.Name -match 'Sunshine|Tailscale' -or $_.DisplayName -match 'Sunshine|Tailscale' }
+          foreach ($service in $services) { try { if ($service.Status -ne 'Running') { Start-Service -Name $service.Name -ErrorAction Stop } } catch { Write-Warning "Falha ao iniciar $($service.Name): $_" } }
+          $sunshine = @("$env:ProgramFiles\Sunshine\sunshine.exe", "$env:ProgramFiles\LizardByte\Sunshine\sunshine.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if ($sunshine -and -not (Get-Process sunshine -ErrorAction SilentlyContinue)) { Start-Process -FilePath $sunshine }
+          for ($minute = 1; $minute -le 300; $minute++) { Start-Sleep -Seconds 60; if (($minute % 15) -eq 0) { Write-Host "Sessão: $minute/300 minutos." } }
       - name: Salvar jogos, configurações permitidas e logs
         if: always()
         shell: pwsh
-        run: ./scripts/save-state.ps1 -PersistRoot "$env:RUNNER_TEMP\\cloudgaming-persist"
-
+        run: ./scripts/save-state.ps1 -PersistRoot "$env:RUNNER_TEMP\cloudgaming-persist"
       - name: Gravar cópia persistente no cache
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: ${{ runner.temp }}\\cloudgaming-persist
+          path: ${{ runner.temp }}\cloudgaming-persist
           key: cloudgaming-persist-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
-
       - name: Gerar backup baixável da sessão
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: cloudgaming-save-${{ github.run_id }}
-          path: ${{ runner.temp }}\\cloudgaming-persist
+          path: ${{ runner.temp }}\cloudgaming-persist
           if-no-files-found: warn
           retention-days: 30
-
       - name: Diagnóstico do host
         if: always()
         shell: pwsh
         run: |
-          Write-Host "=== Diagnóstico do host ==="
           Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, OSArchitecture | Format-Table -AutoSize
           Get-CimInstance Win32_VideoController | Select-Object Name, DriverVersion | Format-Table -AutoSize
           $logDir = Join-Path $env:ProgramData "CloudGamingBR"
-          if (Test-Path $logDir) {
-            Get-ChildItem $logDir -Filter "*.log" | Sort-Object LastWriteTime -Descending | Select-Object -First 5 FullName, Length, LastWriteTime
-          }
+          if (Test-Path $logDir) { Get-ChildItem $logDir -Filter "*.log" | Sort-Object LastWriteTime -Descending | Select-Object -First 5 FullName, Length, LastWriteTime }
