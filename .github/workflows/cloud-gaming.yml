@@ -16,7 +16,6 @@ concurrency:
 
 jobs:
   publicar-painel:
-    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -37,15 +36,19 @@ jobs:
   instalar-no-windows:
     if: github.event_name == 'workflow_dispatch'
     runs-on: [self-hosted, windows, x64]
+    timeout-minutes: 360
     steps:
       - name: Baixar projeto
         uses: actions/checkout@v4
-      - name: Instalar Sunshine, Tailscale e jogos gratuitos
+      - name: Preparar e verificar host
         shell: pwsh
         run: ./scripts/setup-host.ps1
-      - name: Resumo do host
+      - name: Resumo do host (mesmo em caso de falha)
         if: always()
         shell: pwsh
         run: |
-          Write-Host "O workflow terminou. Confira o log do instalador no host."
+          Write-Host "=== Diagnóstico do host ==="
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, OSArchitecture | Format-Table -AutoSize
           Get-CimInstance Win32_VideoController | Select-Object Name, DriverVersion | Format-Table -AutoSize
+          $logDir = Join-Path $env:ProgramData "CloudGamingBR"
+          if (Test-Path $logDir) { Get-ChildItem $logDir -Filter "*.log" | Sort-Object LastWriteTime -Descending | Select-Object -First 3 FullName, Length, LastWriteTime }

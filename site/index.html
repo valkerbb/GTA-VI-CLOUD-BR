@@ -19,29 +19,29 @@ h2{margin-top:0}a{color:#8fc4ff}code{background:#0b1325;padding:3px 6px;border-r
 <section class="panel">
 <h2>Como iniciar</h2>
 <ol class="steps">
-<li>Tenha um PC/VM Windows 10 ou 11 com GPU e acesso autorizado.</li>
-<li>Cadastre esse Windows como runner auto-hospedado do repositório, com os rótulos <code>self-hosted</code>, <code>windows</code> e <code>x64</code>. Execute o runner na sessão interativa.</li>
-<li>Abra <strong>GitHub → Actions → CLOUD GAMING BR → Run workflow</strong>.</li>
+<li>Tenha um computador Windows 10 ou 11 de 64 bits, com GPU e acesso autorizado.</li>
+<li>Cadastre esse Windows como runner auto-hospedado deste repositório, com os rótulos <code>self-hosted</code>, <code>windows</code> e <code>x64</code>. Mantenha o runner ativo na sessão interativa.</li>
+<li>Toque no botão abaixo e, no GitHub Actions, escolha <strong>Run workflow</strong>. O mesmo workflow publica o painel e executa a instalação no Windows.</li>
 <li>Depois da instalação, entre no Tailscale e configure o Sunshine.</li>
-<li>Conecte o Moonlight no Android usando o IP Tailscale do Windows.</li>
+<li>Instale Moonlight no Android, conecte-o à mesma rede Tailscale e pareie com o host.</li>
 </ol>
-<a class="btn" href="https://github.com/valkerbb/GTA-VI-CLOUD-BR/actions/workflows/cloud-gaming.yml">Abrir o botão do workflow</a>
+<a class="btn" href="https://github.com/valkerbb/GTA-VI-CLOUD-BR/actions/workflows/cloud-gaming.yml">CLOUD GAMING BR — GitHub Actions</a>
 <a class="btn" href="https://github.com/moonlight-stream/moonlight-android">Moonlight Android</a>
 </section>
 <section class="panel">
 <h2>Jogos incluídos</h2>
 <p><strong>SuperTuxKart</strong> — corrida 3D, gratuito e de código aberto.</p>
 <p><strong>SuperTux</strong> — plataforma 2D, gratuito e de código aberto.</p>
-<p class="small">Instalação via WinGet no Windows conectado ao runner. Páginas oficiais: <a href="https://supertuxkart.net/Download">SuperTuxKart</a> · <a href="https://www.supertux.org/download">SuperTux</a>.</p>
+<p class="small">Instalação via WinGet com identificadores exatos. Downloads oficiais: <a href="https://supertuxkart.net/Download">SuperTuxKart</a> · <a href="https://www.supertux.org/download">SuperTux</a>.</p>
 </section>
 <section class="panel warning">
-<h2>Importante: não é um PC grátis na nuvem</h2>
-<p>O GitHub Actions não fornece uma máquina gamer permanente nem GPU dedicada garantida. O workflow instala os componentes em um Windows seu, ligado e conectado como runner auto-hospedado. Sem esse computador/VM, a instalação não tem onde acontecer.</p>
+<h2>Requisito de hardware</h2>
+<p>O GitHub Actions não fornece uma máquina gamer permanente nem GPU dedicada. A instalação ocorre em um computador Windows seu, ligado e conectado como runner auto-hospedado. Sem esse computador, não existe host onde instalar ou executar os jogos. O desempenho depende da GPU, do Windows e da conexão.</p>
 </section>
 <section class="panel">
 <h2>Conexão</h2>
 <p>Sunshine: <code>https://localhost:47990</code></p>
-<p>Moonlight: adicione o IP Tailscale do host e faça o pareamento com o código exibido.</p>
+<p>Moonlight: adicione o IP Tailscale do Windows e faça o pareamento com o código exibido pelo Sunshine.</p>
 <p><a href="https://docs.lizardbyte.dev/projects/sunshine/">Documentação oficial do Sunshine</a> · <a href="https://tailscale.com/kb/">Documentação do Tailscale</a></p>
 </section>
 <footer class="small">CLOUD GAMING BR · Software gratuito e fontes oficiais.</footer>
