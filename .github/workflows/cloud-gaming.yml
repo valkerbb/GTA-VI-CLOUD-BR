@@ -62,7 +62,7 @@ jobs:
           $ErrorActionPreference = "Stop"
           $ip = (& tailscale.exe ip -4 | Select-Object -First 1).Trim()
           if (-not $ip) { throw "Não foi possível obter o IP Tailscale para configurar o Sunshine." }
-          $configDir = Join-Path $env:ProgramFiles "Sunshine\\config"
+          $configDir = Join-Path $env:ProgramFiles "Sunshine\config"
           $configFile = Join-Path $configDir "sunshine.conf"
           if (-not (Test-Path $configFile)) {
             New-Item -ItemType Directory -Force -Path $configDir | Out-Null
@@ -70,8 +70,8 @@ jobs:
           }
           $origin = "https://$($ip):47990"
           $lines = @(Get-Content -LiteralPath $configFile -ErrorAction SilentlyContinue)
-          $existing = @($lines | Where-Object { $_ -match '^\\s*csrf_allowed_origins\\s*=' })
-          $lines = @($lines | Where-Object { $_ -notmatch '^\\s*csrf_allowed_origins\\s*=' })
+          $existing = @($lines | Where-Object { $_ -match '^\s*csrf_allowed_origins\s*=' })
+          $lines = @($lines | Where-Object { $_ -notmatch '^\s*csrf_allowed_origins\s*=' })
           $origins = @()
           foreach ($line in $existing) {
             $value = ($line -split '=', 2)[1]
@@ -86,7 +86,7 @@ jobs:
           if ($sunshineService) {
             Restart-Service -Name $sunshineService.Name -Force
           } else {
-            $sunshineExe = @("$env:ProgramFiles\\Sunshine\\sunshine.exe", "$env:ProgramFiles\\LizardByte\\Sunshine\\sunshine.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+            $sunshineExe = @("$env:ProgramFiles\Sunshine\sunshine.exe", "$env:ProgramFiles\LizardByte\Sunshine\sunshine.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
             if ($sunshineExe) {
               Get-Process sunshine -ErrorAction SilentlyContinue | Stop-Process -Force
               Start-Process -FilePath $sunshineExe
