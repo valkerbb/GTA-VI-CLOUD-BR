@@ -1,31 +1,51 @@
-# GTA VI CLOUD BR
+# CLOUD GAMING BR
 
-Projeto para preparar um host Windows existente e transmitir jogos para Android usando Sunshine + Moonlight, com Tailscale para rede privada.
+Projeto para preparar um computador Windows autorizado para jogar remotamente pelo Android usando Sunshine + Moonlight.
 
-## Um unico instalador
+## Um único workflow
 
-O arquivo principal e scripts/instalar-host.ps1. No computador Windows 10/11 x64 que sera o host:
+No GitHub: **Actions → CLOUD GAMING BR → Run workflow**.
 
-1. Baixe o arquivo pelo botao Raw no GitHub.
-2. Abra PowerShell como Administrador.
-3. Execute o arquivo baixado. Se o Windows bloquear a execucao, use somente para essa janela: Set-ExecutionPolicy -Scope Process Bypass e execute o arquivo novamente.
-4. O script detecta a GPU, instala/verifica Sunshine e Tailscale e tenta abrir os aplicativos.
-5. Conclua o login do Tailscale, configure a senha administrativa do Sunshine e pareie o Moonlight no Android.
+- O botão manual executa a instalação no computador Windows conectado como runner auto-hospedado.
+- Um push na branch `main` publica o painel estático no GitHub Pages.
+- O workflow não usa runner hospedado do GitHub para fingir que existe um PC gamer permanente.
 
-O script pode ser executado novamente para verificar/reparar a instalacao.
+## Requisito indispensável
 
-## Limites reais
+É necessário um PC/VM Windows 10 ou 11 x64 que você controla, com GPU compatível, internet e o runner auto-hospedado do GitHub instalado. O runner precisa estar executando na sessão interativa do Windows para que a captura da tela funcione. Não instale como serviço se precisar capturar a área de trabalho.
 
-- Este script configura um Windows que ja existe. Ele nao cria uma VM, nao fornece GPU, nao contrata nuvem e nao consegue rodar no Android/Termux.
-- A instalacao de drivers especificos da GPU pode exigir o fabricante e modelo exatos.
-- O login do Tailscale e a criacao da senha do Sunshine precisam ser confirmados pelo usuario; o script nao deve armazenar credenciais.
-- O streaming so funciona depois que existir um host Windows ligado, com GPU/driver compativeis e rede funcional.
-- O projeto nao inclui o GTA VI. A compatibilidade depende de uma versao oficial para PC e dos requisitos publicados pela desenvolvedora.
+GitHub Actions hospedado é temporário e não oferece GPU dedicada garantida. Este projeto não cria uma VM nem fornece hardware.
 
-## Painel
+## O que o botão instala
 
-O painel estatico fica em site/ e e publicado pelo GitHub Pages usando .github/workflows/pages.yml. GitHub Pages nao e um servidor de jogos.
+- Sunshine (servidor de streaming).
+- Tailscale (rede privada para conectar o Android ao host).
+- SuperTuxKart e SuperTux (jogos gratuitos e de código aberto via WinGet).
 
-## Android
+O script registra o resultado de cada instalação. Se algum pacote falhar, isso aparece no log; não declara instalação concluída sem verificar.
 
-Consulte docs/android-moonlight.md para configurar o Moonlight no telefone.
+## Downloads oficiais dos jogos
+
+- SuperTuxKart: https://supertuxkart.net/Download
+- SuperTux: https://www.supertux.org/download
+
+O WinGet instala pacotes com identificadores exatos e valida os instaladores conforme os metadados do repositório. Não use sites de repack ou cópias não oficiais.
+
+## Depois da instalação
+
+1. Faça login no Tailscale no Windows.
+2. Abra Sunshine em https://localhost:47990 e conclua a configuração inicial.
+3. Instale Moonlight no Android: https://play.google.com/store/apps/details?id=com.limelight
+4. Conecte o Android à mesma rede Tailscale.
+5. No Moonlight, adicione o IP Tailscale do Windows e faça o pareamento exibido pelo Sunshine.
+
+## Segurança
+
+- Não coloque senha, token ou chave Tailscale no código do repositório.
+- Se configurar `TS_AUTHKEY` como secret, use uma chave temporária/efêmera e restrita. Sem esse secret, o login no Tailscale será manual.
+- Não abra RDP ou Sunshine diretamente para a internet. Use a rede privada.
+- Jogos comerciais não são incluídos; instale-os somente por lojas oficiais usando suas próprias contas/licenças.
+
+## Limitações
+
+O painel não cria hardware, não oferece GPU e não mantém o PC ligado. Disponibilidade, desempenho e latência dependem do computador Windows, da GPU e da conexão de internet.

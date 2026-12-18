@@ -1,0 +1,51 @@
+name: CLOUD GAMING BR
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: cloud-gaming-br
+  cancel-in-progress: false
+
+jobs:
+  publicar-painel:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Preparar painel
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./site
+      - name: Publicar painel
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  instalar-no-windows:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: [self-hosted, windows, x64]
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+      - name: Instalar Sunshine, Tailscale e jogos gratuitos
+        shell: pwsh
+        run: ./scripts/setup-host.ps1
+      - name: Resumo do host
+        if: always()
+        shell: pwsh
+        run: |
+          Write-Host "O workflow terminou. Confira o log do instalador no host."
+          Get-CimInstance Win32_VideoController | Select-Object Name, DriverVersion | Format-Table -AutoSize

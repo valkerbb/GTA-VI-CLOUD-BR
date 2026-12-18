@@ -1,17 +1,48 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d12"><title>GTA VI CLOUD BR</title>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CLOUD GAMING BR</title>
 <style>
-:root{color-scheme:dark;--bg:#090d12;--line:#263342;--muted:#9eacba;--green:#9be15d;--white:#f4f7fa}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#1d3428 0,transparent 36%),var(--bg);color:var(--white);font:16px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}main{width:min(900px,100%);margin:auto;padding:28px 18px 48px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{font-weight:900;letter-spacing:.09em;font-size:13px;color:var(--green)}.status{border:1px solid #6c5525;background:#2a2112;color:#ffd98b;padding:7px 11px;border-radius:999px;font-size:12px}h1{font-size:clamp(34px,8vw,62px);line-height:.98;letter-spacing:-.05em;margin:52px 0 14px}h1 span{color:var(--green)}.lead{color:var(--muted);max-width:620px;line-height:1.65}.panel{background:linear-gradient(145deg,#151f2a,#101720);border:1px solid var(--line);border-radius:20px;padding:22px;margin-top:28px;box-shadow:0 18px 60px #0005}h2{font-size:18px;margin:0 0 8px}.hint{color:var(--muted);font-size:13px;line-height:1.55;margin:0 0 18px}label{display:block;font-size:13px;color:#c8d2dc;margin-bottom:8px}input{width:100%;background:#090f15;border:1px solid #344454;border-radius:12px;padding:14px;color:white;font:inherit;outline:none}input:focus{border-color:var(--green)}button,.link{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:12px;padding:13px 17px;background:var(--green);color:#10170b;font-weight:800;text-decoration:none;cursor:pointer;margin-top:12px}.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}.step{border:1px solid var(--line);border-radius:14px;padding:16px;background:#0c131b}.num{color:var(--green);font-size:12px;font-weight:800}.step strong{display:block;margin:7px 0}.step p{color:var(--muted);font-size:13px;line-height:1.5;margin:0}footer{margin-top:28px;color:#82909e;font-size:12px;line-height:1.6}@media(max-width:560px){main{padding:22px 15px 36px}h1{margin-top:42px}.steps{grid-template-columns:1fr}.panel{padding:18px}}
-</style></head><body><main>
-<div class="top"><div class="brand">GTA VI CLOUD BR</div><div class="status">● SERVIDOR NÃO CONFIGURADO</div></div>
-<h1>SEU JOGO.<br><span>SUA NUVEM.</span></h1><p class="lead">Painel de acesso para streaming de jogos a partir de um Windows com GPU. Configure o endereço do seu servidor e siga o guia para conectar pelo Android.</p>
-<section class="panel"><h2>Endereço do servidor</h2><p class="hint">Informe o endereço de rede do computador Windows onde o Sunshine já esteja instalado. Este painel não cria nem fornece o servidor.</p><label for="host">IP ou domínio do servidor</label><input id="host" type="text" placeholder="Ex.: 203.0.113.10" autocomplete="off" spellcheck="false"><button id="copy" type="button">Copiar endereço</button><p id="feedback" class="hint" aria-live="polite" style="margin:12px 0 0">Nenhum endereço configurado neste navegador.</p></section>
-<section class="panel"><h2>Como conectar pelo Android</h2><div class="steps">
-<div class="step"><span class="num">ETAPA 01</span><strong>Servidor Windows</strong><p>Prepare um Windows com GPU compatível e instale o Sunshine seguindo a documentação.</p></div>
-<div class="step"><span class="num">ETAPA 02</span><strong>Aplicativo Moonlight</strong><p>Instale o Moonlight no Android pela loja oficial e conecte-o à mesma rede ou VPN privada do servidor.</p></div>
-<div class="step"><span class="num">ETAPA 03</span><strong>Pareamento</strong><p>Adicione o servidor no Moonlight e conclua o pareamento usando o código exibido pelos aplicativos.</p></div>
-<div class="step"><span class="num">ETAPA 04</span><strong>Iniciar streaming</strong><p>Depois do pareamento, escolha no Moonlight a área de trabalho ou um jogo instalado legalmente no servidor.</p></div></div><a class="link" href="https://github.com/valkerbb/GTA-VI-CLOUD-BR/tree/main/docs">Abrir guias do projeto</a></section>
-<footer>Projeto independente, sem vínculo com Rockstar Games. O painel não transmite jogos sozinho. Não insira senhas, tokens ou chaves privadas aqui. A disponibilidade e o desempenho dependem do servidor, da GPU, da rede e da compatibilidade do jogo.</footer></main>
-<script>
-const field=document.getElementById('host'),feedback=document.getElementById('feedback');field.value=localStorage.getItem('gtavi-cloud-host')||'';function update(){const v=field.value.trim();localStorage.setItem('gtavi-cloud-host',v);feedback.textContent=v?'Endereço guardado apenas neste navegador: '+v:'Nenhum endereço configurado neste navegador.'}field.addEventListener('change',update);document.getElementById('copy').addEventListener('click',async()=>{const v=field.value.trim();if(!v){feedback.textContent='Digite o endereço do servidor primeiro.';return}try{await navigator.clipboard.writeText(v);feedback.textContent='Endereço copiado.'}catch(e){feedback.textContent='Não foi possível copiar automaticamente. Selecione e copie o endereço.'}});
-</script></body></html>
+:root{color-scheme:dark;font-family:system-ui,Segoe UI,sans-serif;background:#0b1020;color:#edf2ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0,#1b3156,#0b1020 55%);min-height:100vh}
+main{max-width:900px;margin:auto;padding:28px 18px 60px}
+header{padding:28px 0 18px}h1{font-size:clamp(2rem,7vw,3.5rem);margin:0;letter-spacing:-.05em}
+.sub{color:#aab9d4;font-size:1.05rem}.panel{background:#141d32;border:1px solid #2c3c5c;border-radius:18px;padding:20px;margin:16px 0}
+h2{margin-top:0}a{color:#8fc4ff}code{background:#0b1325;padding:3px 6px;border-radius:6px}
+.steps{padding-left:22px;line-height:1.8}.warning{border-left:4px solid #e5ad52;padding-left:14px;color:#f5dfb8}
+.btn{display:inline-block;background:#8fc4ff;color:#071326;text-decoration:none;padding:12px 16px;border-radius:10px;font-weight:700;margin:6px 8px 6px 0}
+.small{color:#aab9d4;font-size:.92rem}
+</style></head>
+<body><main>
+<header><h1>CLOUD GAMING BR</h1><p class="sub">Seu Windows, seus jogos, streaming para Android.</p></header>
+<section class="panel">
+<h2>Como iniciar</h2>
+<ol class="steps">
+<li>Tenha um PC/VM Windows 10 ou 11 com GPU e acesso autorizado.</li>
+<li>Cadastre esse Windows como runner auto-hospedado do repositório, com os rótulos <code>self-hosted</code>, <code>windows</code> e <code>x64</code>. Execute o runner na sessão interativa.</li>
+<li>Abra <strong>GitHub → Actions → CLOUD GAMING BR → Run workflow</strong>.</li>
+<li>Depois da instalação, entre no Tailscale e configure o Sunshine.</li>
+<li>Conecte o Moonlight no Android usando o IP Tailscale do Windows.</li>
+</ol>
+<a class="btn" href="https://github.com/valkerbb/GTA-VI-CLOUD-BR/actions/workflows/cloud-gaming.yml">Abrir o botão do workflow</a>
+<a class="btn" href="https://github.com/moonlight-stream/moonlight-android">Moonlight Android</a>
+</section>
+<section class="panel">
+<h2>Jogos incluídos</h2>
+<p><strong>SuperTuxKart</strong> — corrida 3D, gratuito e de código aberto.</p>
+<p><strong>SuperTux</strong> — plataforma 2D, gratuito e de código aberto.</p>
+<p class="small">Instalação via WinGet no Windows conectado ao runner. Páginas oficiais: <a href="https://supertuxkart.net/Download">SuperTuxKart</a> · <a href="https://www.supertux.org/download">SuperTux</a>.</p>
+</section>
+<section class="panel warning">
+<h2>Importante: não é um PC grátis na nuvem</h2>
+<p>O GitHub Actions não fornece uma máquina gamer permanente nem GPU dedicada garantida. O workflow instala os componentes em um Windows seu, ligado e conectado como runner auto-hospedado. Sem esse computador/VM, a instalação não tem onde acontecer.</p>
+</section>
+<section class="panel">
+<h2>Conexão</h2>
+<p>Sunshine: <code>https://localhost:47990</code></p>
+<p>Moonlight: adicione o IP Tailscale do host e faça o pareamento com o código exibido.</p>
+<p><a href="https://docs.lizardbyte.dev/projects/sunshine/">Documentação oficial do Sunshine</a> · <a href="https://tailscale.com/kb/">Documentação do Tailscale</a></p>
+</section>
+<footer class="small">CLOUD GAMING BR · Software gratuito e fontes oficiais.</footer>
+</main></body></html>
