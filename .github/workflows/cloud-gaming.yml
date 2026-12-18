@@ -36,8 +36,9 @@ jobs:
 
   instalar-no-windows:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
-    runs-on: [self-hosted, windows, x64]
-    timeout-minutes: 660
+    # Usa um Windows fornecido pelo GitHub; não depende de runner próprio offline.
+    runs-on: windows-latest
+    timeout-minutes: 350
     steps:
       - name: Baixar projeto
         uses: actions/checkout@v4
@@ -45,68 +46,57 @@ jobs:
       - name: Restaurar dados da sessão anterior
         uses: actions/cache/restore@v4
         with:
-          path: ${{ runner.temp }}\cloudgaming-persist
+          path: ${{ runner.temp }}\\cloudgaming-persist
           key: cloudgaming-persist-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             cloudgaming-persist-${{ runner.os }}-
 
       - name: Instalar, verificar e restaurar jogos
         shell: pwsh
-        run: ./scripts/setup-host.ps1 -PersistRoot "$env:RUNNER_TEMP\cloudgaming-persist"
+        run: ./scripts/setup-host.ps1 -PersistRoot "$env:RUNNER_TEMP\\cloudgaming-persist"
 
-      - name: Manter Windows e serviços ativos por 10 horas
+      - name: Manter Windows e serviços ativos durante a sessão
         if: success()
         shell: pwsh
         run: |
           $ErrorActionPreference = "Continue"
-          Write-Host "Iniciando período de 10 horas (600 minutos)."
+          Write-Host "Sessão temporária Windows iniciada."
           $services = Get-Service | Where-Object {
             $_.Name -match 'Sunshine|Tailscale' -or $_.DisplayName -match 'Sunshine|Tailscale'
           }
           foreach ($service in $services) {
             try {
-              if ($service.Status -ne 'Running') {
-                Start-Service -Name $service.Name -ErrorAction Stop
-                Write-Host "Serviço iniciado: $($service.Name)"
-              } else {
-                Write-Host "Serviço já ativo: $($service.Name)"
-              }
-            } catch {
-              Write-Warning "Não foi possível iniciar $($service.Name): $_"
-            }
+              if ($service.Status -ne 'Running') { Start-Service -Name $service.Name -ErrorAction Stop }
+            } catch { Write-Warning "Falha ao iniciar $($service.Name): $_" }
           }
-
           $sunshine = @(
-            "$env:ProgramFiles\Sunshine\sunshine.exe",
-            "$env:ProgramFiles\LizardByte\Sunshine\sunshine.exe"
+            "$env:ProgramFiles\\Sunshine\\sunshine.exe",
+            "$env:ProgramFiles\\LizardByte\\Sunshine\\sunshine.exe"
           ) | Where-Object { Test-Path $_ } | Select-Object -First 1
           if ($sunshine -and -not (Get-Process sunshine -ErrorAction SilentlyContinue)) {
             Start-Process -FilePath $sunshine
-            Write-Host "Sunshine iniciado."
           }
-
-          for ($minute = 1; $minute -le 600; $minute++) {
+          # Runner hospedado do GitHub tem limite de duração; não promete 10 horas.
+          for ($minute = 1; $minute -le 300; $minute++) {
             Start-Sleep -Seconds 60
             if (($minute % 15) -eq 0) {
-              $remaining = 600 - $minute
-              Write-Host "Sessão ativa: $minute/600 minutos. Restam $remaining minutos."
+              Write-Host "Sessão: $minute/300 minutos."
               Get-Service | Where-Object {
                 $_.Name -match 'Sunshine|Tailscale' -or $_.DisplayName -match 'Sunshine|Tailscale'
               } | Select-Object Name, Status | Format-Table -AutoSize
             }
           }
-          Write-Host "Período de 10 horas concluído."
 
       - name: Salvar jogos, configurações permitidas e logs
         if: always()
         shell: pwsh
-        run: ./scripts/save-state.ps1 -PersistRoot "$env:RUNNER_TEMP\cloudgaming-persist"
+        run: ./scripts/save-state.ps1 -PersistRoot "$env:RUNNER_TEMP\\cloudgaming-persist"
 
       - name: Gravar cópia persistente no cache
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: ${{ runner.temp }}\cloudgaming-persist
+          path: ${{ runner.temp }}\\cloudgaming-persist
           key: cloudgaming-persist-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Gerar backup baixável da sessão
@@ -114,7 +104,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: cloudgaming-save-${{ github.run_id }}
-          path: ${{ runner.temp }}\cloudgaming-persist
+          path: ${{ runner.temp }}\\cloudgaming-persist
           if-no-files-found: warn
           retention-days: 30
 
